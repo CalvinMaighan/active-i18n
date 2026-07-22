@@ -3,8 +3,11 @@ export {
   getActiveI18n,
   getLocale,
   hydrateI18n,
+  installLocaleBridge,
   resetI18nRuntime,
   setLocale,
+  subscribeLocale,
+  syncLocale,
   t,
 } from "./define-i18n";
 export {

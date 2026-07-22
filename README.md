@@ -29,6 +29,13 @@ setLocale("fr");
 t("hello", { name: "Ada" }); // "Bonjour, Ada"
 ```
 
+```tsx
+import { useText } from "active-i18n/react";
+
+const { t, locale, setLocale } = useText();
+t("nav.home");
+```
+
 ## With active-state (recommended when you already have a bus)
 
 ```ts
@@ -63,13 +70,12 @@ import { ActiveI18n } from "active-i18n/state";
 ```
 
 ```tsx
-import { useActiveState } from "active-state/react";
-import { LOCALE } from "client/i18n";
-import { translate } from "active-i18n";
-import { i18n } from "client/i18n";
+import { useText } from "active-i18n/react";
 
-const [locale, setLocale] = useActiveState(LOCALE);
-translate(i18n, "nav.home", locale ?? "en");
+// Works anywhere under <ActiveI18n /> — same `t`, bus-backed setLocale
+const { t, setLocale } = useText();
+t("nav.home");
+setLocale("fr");
 ```
 
 ## Entries
@@ -78,7 +84,7 @@ translate(i18n, "nav.home", locale ?? "en");
 | --- | --- |
 | `active-i18n` | Full engine — `t` + persist + shared |
 | `active-i18n/lite` | `translate` / paths only — no storage |
-| `active-i18n/react` | `useText` when not on active-state |
+| `active-i18n/react` | `useText()` — standalone or with `<ActiveI18n />` |
 | `active-i18n/state` | `<ActiveI18n init={i18n} />` + `localeKeys()` |
 
 Path helpers: `localePath`, `stripLocalePrefix`, `localeFromPathname` (default locale unprefixed).

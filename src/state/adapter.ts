@@ -1,6 +1,6 @@
 import { key } from "active-state";
 import {
-  applyI18nLocale,
+  syncLocale,
   type I18nDefinition,
 } from "active-i18n";
 
@@ -19,10 +19,10 @@ export function localeKeys(options?: {
   return { LOCALE };
 }
 
-/** Push bus locale onto `<html lang>`. */
+/** Push bus locale onto runtime + `<html lang>` (no i18n storage write). */
 export function syncLocaleFromState<L extends string>(
   i18n: I18nDefinition<L>,
   locale: L,
 ): void {
-  applyI18nLocale(i18n, locale);
+  syncLocale(locale, i18n);
 }

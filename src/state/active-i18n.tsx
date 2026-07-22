@@ -1,6 +1,8 @@
+import { set as setState } from "active-state";
 import { useActiveState } from "active-state/react";
 import {
-  applyI18nLocale,
+  installLocaleBridge,
+  syncLocale,
   type I18nDefinition,
 } from "active-i18n";
 import { useLayoutEffect, type ReactNode } from "react";
@@ -14,8 +16,10 @@ export type ActiveI18nProps<L extends string = string> = {
 };
 
 /**
- * Sync bus → `<html lang>`. Mount under `<ActiveState init={state} />`
+ * Sync bus → runtime + `<html lang>`. Mount under `<ActiveState init={state} />`
  * after `localeKeys()` are in that catalog.
+ *
+ * Installs a bridge so `useText().setLocale` / `setLocale` write the bus.
  *
  * @example
  * <ActiveState init={state} ssr />
@@ -29,9 +33,15 @@ export function ActiveI18n<L extends string>({
   const [locale] = useActiveState<L>(localeKey);
 
   useLayoutEffect(() => {
+    return installLocaleBridge((next) => {
+      setState<L>(localeKey, next as L);
+    });
+  }, [localeKey]);
+
+  useLayoutEffect(() => {
     const next =
       locale && i18n.locales.includes(locale) ? locale : i18n.defaultLocale;
-    applyI18nLocale(i18n, next);
+    syncLocale(next, i18n);
   }, [i18n, locale]);
 
   return children;

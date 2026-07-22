@@ -1,6 +1,6 @@
 {
   "name": "active-i18n",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Tiny typed i18n — dictionaries, t(), locale persist, optional React / active-state adapters",
   "type": "module",
   "license": "MIT",
@@ -46,7 +46,6 @@
     "prepublishOnly": "bun run build && bun test"
   },
   "peerDependencies": {
-    "active-state": ">=0.1.0",
     "react": ">=18"
   },
   "peerDependenciesMeta": {
@@ -60,6 +59,7 @@
   "devDependencies": {
     "@types/bun": "^1.3.14",
     "@types/react": "^19.2.17",
+    "active-state": "github:CalvinMaighan/active-state",
     "react": "^19.2.0",
     "tsup": "^8.5.1",
     "typescript": "5.9.3"

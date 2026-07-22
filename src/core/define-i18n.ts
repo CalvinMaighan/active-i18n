@@ -1,4 +1,4 @@
-import { applyI18nLocale } from "./document";
+import { applyI18nLocale, readLocaleFromDocument } from "./document";
 import { readStoredLocale, writeStoredLocale } from "./storage";
 import { translate } from "./t";
 import type { DefineI18nInput, I18nDefinition, TextVars } from "./types";
@@ -8,6 +8,35 @@ const DEFAULT_PREFIX = "active-i18n:";
 let active: I18nDefinition<string> | null = null;
 let currentLocale: string | null = null;
 let stopShared: (() => void) | null = null;
+let localeBridge: ((locale: string) => void) | null = null;
+
+type LocaleListener = () => void;
+const localeListeners = new Set<LocaleListener>();
+
+function emitLocale(): void {
+  for (const listener of localeListeners) listener();
+}
+
+/** Subscribe to runtime locale changes (`setLocale` / `syncLocale` / hydrate). */
+export function subscribeLocale(onChange: LocaleListener): () => void {
+  localeListeners.add(onChange);
+  return () => {
+    localeListeners.delete(onChange);
+  };
+}
+
+/**
+ * When `<ActiveI18n />` mounts, route `setLocale` / `useText().setLocale`
+ * through the bus so persist stays on active-state.
+ */
+export function installLocaleBridge(
+  setLocaleOnBus: (locale: string) => void,
+): () => void {
+  localeBridge = setLocaleOnBus;
+  return () => {
+    if (localeBridge === setLocaleOnBus) localeBridge = null;
+  };
+}
 
 function startSharedSync(i18n: I18nDefinition<string>): void {
   stopShared?.();
@@ -20,6 +49,7 @@ function startSharedSync(i18n: I18nDefinition<string>): void {
     if (!i18n.locales.includes(e.newValue)) return;
     currentLocale = e.newValue;
     applyI18nLocale(i18n, e.newValue);
+    emitLocale();
   };
 
   globalThis.window.addEventListener("storage", onStorage);
@@ -61,7 +91,24 @@ export function getLocale(): string {
   if (currentLocale) return currentLocale;
   const i18n = active;
   if (!i18n) return "en";
+  const fromDoc = readLocaleFromDocument();
+  if (fromDoc && i18n.locales.includes(fromDoc)) return fromDoc;
   return readStoredLocale(i18n) ?? i18n.defaultLocale;
+}
+
+/**
+ * Apply locale to runtime + `<html lang>` without writing storage.
+ * Used by `<ActiveI18n />` when the bus owns persist.
+ */
+export function syncLocale(locale: string, i18n: I18nDefinition = active!): void {
+  if (!i18n) {
+    throw new Error("[active-i18n] Call defineI18n() before syncLocale().");
+  }
+  if (!i18n.locales.includes(locale)) return;
+  if (currentLocale === locale && readLocaleFromDocument() === locale) return;
+  currentLocale = locale;
+  applyI18nLocale(i18n, locale);
+  emitLocale();
 }
 
 /** Translate with the active i18n + current locale (or explicit locale). */
@@ -83,9 +130,15 @@ export function setLocale(locale: string, i18n = active): void {
   if (!i18n.locales.includes(locale)) {
     throw new Error(`[active-i18n] Unknown locale "${locale}".`);
   }
+  if (localeBridge) {
+    localeBridge(locale);
+    syncLocale(locale, i18n);
+    return;
+  }
   currentLocale = locale;
   applyI18nLocale(i18n, locale);
   writeStoredLocale(i18n, locale);
+  emitLocale();
 }
 
 /** Boot from storage (or default) onto `<html lang>`. */
@@ -96,11 +149,14 @@ export function hydrateI18n(i18n: I18nDefinition = active!): void {
   const locale = readStoredLocale(i18n) ?? i18n.defaultLocale;
   currentLocale = locale;
   applyI18nLocale(i18n, locale);
+  emitLocale();
 }
 
 export function resetI18nRuntime(): void {
   stopShared?.();
   stopShared = null;
+  localeBridge = null;
+  localeListeners.clear();
   active = null;
   currentLocale = null;
 }

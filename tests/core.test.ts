@@ -3,9 +3,12 @@ import {
   defineI18n,
   getLocale,
   hydrateI18n,
+  installLocaleBridge,
   localePath,
   resetI18nRuntime,
   setLocale,
+  subscribeLocale,
+  syncLocale,
   t,
   translate,
 } from "../src/core";
@@ -98,5 +101,73 @@ describe("active-i18n core", () => {
   test("localePath prefixes non-default locales", () => {
     expect(localePath("en", "/pricing", "en")).toBe("/pricing");
     expect(localePath("fr", "/pricing", "en")).toBe("/fr/pricing");
+  });
+
+  test("syncLocale updates runtime without writing storage", () => {
+    const i18n = defineI18n({
+      locales: ["en", "fr"],
+      defaultLocale: "en",
+      dictionaries: dicts,
+      persist: false,
+    });
+    syncLocale("fr", i18n);
+    expect(getLocale()).toBe("fr");
+    expect(document.documentElement.lang).toBe("fr");
+    expect(t("nav.home")).toBe("Accueil");
+    expect(localStorage.getItem("active-i18n:locale")).toBeNull();
+  });
+
+  test("getLocale falls back to document lang", () => {
+    defineI18n({
+      locales: ["en", "fr"],
+      defaultLocale: "en",
+      dictionaries: dicts,
+      persist: false,
+    });
+    document.documentElement.lang = "fr";
+    expect(getLocale()).toBe("fr");
+    expect(t("nav.home")).toBe("Accueil");
+  });
+
+  test("subscribeLocale fires on syncLocale", () => {
+    const i18n = defineI18n({
+      locales: ["en", "fr"],
+      defaultLocale: "en",
+      dictionaries: dicts,
+      persist: false,
+    });
+    let hits = 0;
+    const stop = subscribeLocale(() => {
+      hits += 1;
+    });
+    syncLocale("fr", i18n);
+    expect(hits).toBe(1);
+    stop();
+    syncLocale("en", i18n);
+    expect(hits).toBe(1);
+  });
+
+  test("locale bridge routes setLocale to the bus writer", () => {
+    const i18n = defineI18n({
+      locales: ["en", "fr"],
+      defaultLocale: "en",
+      dictionaries: dicts,
+      persist: false,
+    });
+    const bus: string[] = [];
+    const stop = installLocaleBridge((locale) => {
+      bus.push(locale);
+    });
+    setLocale("fr");
+    expect(bus).toEqual(["fr"]);
+    expect(getLocale()).toBe("fr");
+    expect(document.documentElement.lang).toBe("fr");
+    expect(localStorage.getItem("active-i18n:locale")).toBeNull();
+    stop();
+    setLocale("en");
+    expect(bus).toEqual(["fr"]);
+    expect(localStorage.getItem("active-i18n:locale")).toBeNull();
+    // bridge removed → standalone path; persist:false still skips storage
+    expect(getLocale()).toBe("en");
   });
 });
