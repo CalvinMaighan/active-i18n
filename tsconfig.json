@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleDetection": "force",
+    "jsx": "react-jsx",
+    "types": ["bun"],
+    "moduleResolution": "bundler",
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "paths": {
+      "active-i18n": ["./src/core/index.ts"],
+      "active-i18n/lite": ["./src/lite/index.ts"],
+      "active-i18n/react": ["./src/react/index.ts"],
+      "active-i18n/state": ["./src/state/index.ts"],
+      "active-state": ["../client-state/src/core/index.ts"],
+      "active-state/react": ["../client-state/src/react/index.ts"]
+    }
+  },
+  "include": ["src", "tests", "tsup.config.ts"],
+  "exclude": ["dist", "node_modules"]
+}
